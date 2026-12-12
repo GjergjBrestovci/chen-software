@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { ColumnDetails } from './ColumnDetails';
 import { MenuGroup, MenuItem, MenuPanel } from './MenuPanel';
+import { RoleNames } from './RoleNames';
 import { messages } from '../i18n/messages.en';
 import { COLOR_PALETTE, hasColorOverride } from '../model/presentation';
 import { MIN_SPECIALIZATION_SUBS } from '../model/operations';
@@ -11,6 +12,7 @@ import {
   findEntity,
   findRelationship,
   findSpecialization,
+  isSelfRelationship,
 } from '../model/queries';
 import type {
   Attribute,
@@ -369,6 +371,7 @@ export function ComponentMenu(): ReactElement | null {
   const [onlyId] = ids;
   const single = ids.length === 1 ? onlyId : undefined;
   const singleAttribute = single === undefined ? undefined : attributes?.[0];
+  const singleRelationship = single === undefined ? undefined : relationships?.[0];
   const title =
     single === undefined ? messages.menu.selectionCount(ids.length) : messages.menu.label;
 
@@ -408,6 +411,9 @@ export function ComponentMenu(): ReactElement | null {
       </MenuPanel>
 
       {singleAttribute && <ColumnDetails document={document} attribute={singleAttribute} />}
+      {singleRelationship && isSelfRelationship(singleRelationship) && (
+        <RoleNames document={document} relationship={singleRelationship} />
+      )}
     </aside>
   );
 }

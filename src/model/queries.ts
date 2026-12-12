@@ -122,6 +122,12 @@ export function relationshipsTouching(model: ErModel, entityId: Id): Relationshi
 }
 
 /** Every specialization the entity appears in, as superclass or as subclass. */
+/** True when some entity takes part more than once, as in `EMPLOYEE supervises EMPLOYEE`. */
+export function isSelfRelationship(relationship: Relationship): boolean {
+  const entityIds = relationship.ends.map((end) => end.entityId);
+  return new Set(entityIds).size < entityIds.length;
+}
+
 export function specializationsInvolving(model: ErModel, entityId: Id): Specialization[] {
   return model.specializations.filter(
     (spec) => spec.superId === entityId || spec.subIds.includes(entityId),
