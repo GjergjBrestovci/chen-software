@@ -7,14 +7,21 @@ import {
   addSpecialization,
   createEmptyDocument,
   setCardinality,
+  setEndRole,
 } from '../../model/operations';
 import { createColumnSpec } from '../../model/column';
 import { readDocumentJson } from '../../persistence/migrations';
 import type { ErDocument } from '../../model/types';
-import { distance, shapeSizeFor } from '../../geometry';
+import { distance, floatingEdge, shapeSizeFor } from '../../geometry';
 import type { Point, ShapeBox } from '../../geometry';
 import { ANCHOR_HANDLE_ID } from '../nodes/AnchorHandle';
-import { attributeEdgeId, buildScene, cardinalityEdgeId, midpointBetween } from '../scene';
+import {
+  attributeEdgeId,
+  besideEntity,
+  buildScene,
+  cardinalityEdgeId,
+  midpointBetween,
+} from '../scene';
 import type { AppNode } from '../scene';
 
 function bookstore(): ErDocument {
@@ -306,6 +313,81 @@ describe('buildScene on the bookstore fixture', () => {
     const snapshot = structuredClone(document);
     scene(document);
     expect(document).toEqual(snapshot);
+  });
+});
+
+describe('buildScene on a self-relationship', () => {
+  function supervises(): ErDocument {
+    let document = createEmptyDocument();
+    document = addEntity(document, { id: 'emp', name: 'EMPLOYEE', position: { x: 0, y: 0 } });
+    document = addRelationship(document, {
+      id: 'sup',
+      name: 'supervises',
+      entityIds: ['emp', 'emp'],
+      position: { x: 300, y: 0 },
+    });
+    document = setEndRole(document, { relationshipId: 'sup', endIndex: 0, role: 'supervisor' });
+    return document;
+  }
+
+  const endEdges = (document: ErDocument) =>
+    [0, 1].map((index) => {
+      const edge = scene(document).edges.find(
+        (candidate) => candidate.id === cardinalityEdgeId('sup', index),
+      );
+      if (!edge?.data) throw new Error(`no edge for end ${String(index)}`);
+      return edge.data;
+    });
+
+  it('draws the two ends apart, so neither hides the other', () => {
+    const [first, second] = endEdges(supervises());
+    expect(
+      distance(first?.segment.start ?? origin, second?.segment.start ?? origin),
+    ).toBeGreaterThan(10);
+    expect(
+      distance(first?.label?.position ?? origin, second?.label?.position ?? origin),
+    ).toBeGreaterThan(10);
+  });
+
+  it('shows a role name only on the end that has one', () => {
+    const [first, second] = endEdges(supervises());
+    expect(first?.role?.text).toBe('supervisor');
+    expect(second?.role).toBeNull();
+  });
+
+  it('keeps the role name clear of the cardinality label', () => {
+    const [first] = endEdges(supervises());
+    expect(
+      distance(first?.role?.position ?? origin, first?.label?.position ?? origin),
+    ).toBeGreaterThan(8);
+  });
+
+  it('leaves an ordinary binary end on the centre line', () => {
+    const document = sample();
+    const edge = scene(document).edges.find(
+      (candidate) => candidate.id === cardinalityEdgeId('rel', 0),
+    );
+    const boxes = scene(document).boxes;
+    const pub = boxes.get('pub');
+    const rel = boxes.get('rel');
+    if (!pub || !rel) throw new Error('missing boxes');
+    expect(edge?.data?.segment).toEqual(floatingEdge(pub, rel));
+    expect(edge?.data?.role).toBeNull();
+  });
+});
+
+const origin: Point = { x: 0, y: 0 };
+
+describe('besideEntity', () => {
+  it('places a new diamond to the right of its entity, level with it', () => {
+    const document = sample();
+    const boxes = scene(document).boxes;
+    const pub = boxes.get('pub');
+    const spot = besideEntity(boxes, 'pub', '');
+    const size = shapeSizeFor('diamond', '');
+
+    expect(spot.x).toBeGreaterThan((pub?.center.x ?? 0) + (pub?.size.width ?? 0) / 2);
+    expect(spot.y + size.height / 2).toBeCloseTo(pub?.center.y ?? NaN);
   });
 });
 

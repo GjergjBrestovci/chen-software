@@ -8,6 +8,7 @@ import {
   findSpecialization,
 } from '../../model/queries';
 import { loadDocument, useDocumentStore } from '../documentStore';
+import type { Id } from '../../model/types';
 
 function reset(): void {
   useDocumentStore.setState({ document: createEmptyDocument() });
@@ -425,5 +426,56 @@ describe('loadDocument', () => {
     expect(store().document.title).toBe('Imported');
     expect(pastLength()).toBe(0);
     expect(useDocumentStore.temporal.getState().futureStates).toHaveLength(0);
+  });
+});
+
+describe('documentStore role names', () => {
+  beforeEach(() => {
+    setIdGenerator(sequentialIdGenerator('r'));
+    reset();
+  });
+
+  afterEach(() => {
+    resetIdGenerator();
+  });
+
+  function selfRelationship(): Id {
+    const entity = store().addEntityAt({ x: 0, y: 0 });
+    return store().addRelationshipBetween([entity, entity], { x: 200, y: 0 });
+  }
+
+  const roleAt = (id: Id, index: number): string | null | undefined =>
+    store().document.model.relationships.find((relationship) => relationship.id === id)?.ends[index]
+      ?.role;
+
+  it('stores a trimmed role name on one end only', () => {
+    const id = selfRelationship();
+    store().setEndRole(id, 0, '  supervisor ');
+    expect(roleAt(id, 0)).toBe('supervisor');
+    expect(roleAt(id, 1)).toBeNull();
+  });
+
+  it('removes the role when the name is emptied', () => {
+    const id = selfRelationship();
+    store().setEndRole(id, 1, 'supervisee');
+    store().setEndRole(id, 1, '   ');
+    expect(roleAt(id, 1)).toBeNull();
+  });
+
+  it('records one undo entry per change, and none for the same name again', () => {
+    const id = selfRelationship();
+    const before = pastLength();
+    store().setEndRole(id, 0, 'supervisor');
+    store().setEndRole(id, 0, 'supervisor ');
+    store().setEndRole(id, 1, '');
+    expect(pastLength()).toBe(before + 1);
+  });
+
+  it('ignores an end or relationship that is gone', () => {
+    const id = selfRelationship();
+    const before = store().document;
+    store().setEndRole(id, 5, 'x');
+    store().setEndRole('ghost', 0, 'x');
+    expect(store().document).toBe(before);
   });
 });

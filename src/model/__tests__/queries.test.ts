@@ -19,6 +19,7 @@ import {
   findElementRef,
   findEntity,
   findRelationship,
+  isSelfRelationship,
   relationshipsTouching,
 } from '../queries';
 import type { Entity, ErDocument, ErModel } from '../types';
@@ -355,5 +356,28 @@ describe('specialization eligibility', () => {
   it('refuses an attach that would close a cycle', () => {
     // PERSON sits above STUDENT, which is the superclass of isa2.
     expect(canAttachSub(zoo(), 'isa2', 'person')).toBe(false);
+  });
+});
+
+describe('isSelfRelationship', () => {
+  const relationship = (document: ErDocument, id: string) => {
+    const found = findRelationship(document.model, id);
+    if (!found) throw new Error(`no relationship ${id}`);
+    return found;
+  };
+
+  it('is true when an entity takes part more than once', () => {
+    let document = sample();
+    document = addRelationship(document, {
+      id: 'mentors',
+      name: 'mentors',
+      entityIds: ['a', 'a'],
+      position: origin,
+    });
+    expect(isSelfRelationship(relationship(document, 'mentors'))).toBe(true);
+  });
+
+  it('is false when every end names a different entity', () => {
+    expect(isSelfRelationship(relationship(sample(), 'r'))).toBe(false);
   });
 });

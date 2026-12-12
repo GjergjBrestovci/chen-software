@@ -881,3 +881,12 @@ body {
   outline: 2px solid var(--chen-accent);
   outline-offset: 1px;
 }
+
+/* A role name on a self-relationship end: secondary to the cardinality. */
+.chen-role {
+  fill: var(--chen-muted);
+  font-family: var(--chen-font);
+  font-size: 11px;
+  font-style: italic;
+  pointer-events: none;
+}
