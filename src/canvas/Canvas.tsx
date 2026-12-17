@@ -86,7 +86,7 @@ function canOwnAttribute(node: AppNode): boolean {
 
 export function Canvas(): ReactElement {
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const { screenToFlowPosition, getViewport, setViewport } = useReactFlow();
+  const { screenToFlowPosition, getViewport, setViewport, fitView } = useReactFlow();
 
   const document = useDocumentStore((state) => state.document);
   const setNotation = useDocumentStore((state) => state.setNotation);
@@ -386,6 +386,15 @@ export function Canvas(): ReactElement {
     stopRenaming();
   }, [remove, selectedIds, setSelectedIds, stopRenaming]);
 
+  const tidyUp = useDocumentStore((state) => state.tidyUp);
+  const tidyUpDiagram = useCallback(() => {
+    tidyUp();
+    // Wait a frame so React Flow has the new positions before zooming to them.
+    requestAnimationFrame(() => {
+      void fitView({ padding: 0.1, duration: 300 });
+    });
+  }, [fitView, tidyUp]);
+
   // Escape backs out one step: relationship mode first, then the selection.
   const onEscape = useCallback(() => {
     if (relationshipMode.active) {
@@ -487,6 +496,8 @@ export function Canvas(): ReactElement {
             onAddAttribute={addAttributeToSelection}
             onToggleRelationshipMode={toggleRelationshipMode}
             onDeleteSelection={deleteSelection}
+            onTidyUp={tidyUpDiagram}
+            canTidyUp={document.model.entities.length + document.model.relationships.length > 0}
             onToggleSnap={toggleSnapToGrid}
             onToggleMinMax={() => {
               setNotation(document.notation === 'min-max' ? 'classic' : 'min-max');

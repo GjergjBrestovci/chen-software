@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { temporal } from 'zundo';
+import { autoLayout } from '../layout/autoLayout';
 import { attributeOffsetFor, specializationPositionFor } from '../layout/placement';
 import { nextCardinality } from '../model/cardinality';
 import { createId } from '../model/ids';
@@ -61,6 +62,8 @@ export interface DocumentStore {
   setElementColor: (ids: Id | readonly Id[], color: Color | null) => void;
   setComponentTheme: (theme: ComponentTheme) => void;
   moveMany: (moves: readonly operations.ElementMove[]) => void;
+  /** Rearranges the whole diagram ("Tidy up") as one undo entry. */
+  tidyUp: () => void;
   remove: (ids: readonly Id[]) => void;
   setTitle: (title: string) => void;
   replaceDocument: (document: ErDocument) => void;
@@ -280,6 +283,14 @@ export const useDocumentStore = create<DocumentStore>()(
           return;
         }
         set({ document: operations.moveElements(get().document, moves) });
+      },
+
+      tidyUp: () => {
+        const document = get().document;
+        const tidied = autoLayout(document);
+        if (tidied !== document) {
+          set({ document: tidied });
+        }
       },
 
       remove: (ids) => {
