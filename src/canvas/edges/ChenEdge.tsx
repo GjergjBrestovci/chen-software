@@ -36,6 +36,16 @@ export function ChenEdge({ data }: ChenEdgeProps): ReactElement | null {
       {label && (
         <EdgeLabelRenderer>
           <CardinalityChip label={label} />
+          {label.role && (
+            <span
+              className="chen-role"
+              style={{
+                transform: `translate(-50%, -50%) translate(${label.role.position.x}px, ${label.role.position.y}px)`,
+              }}
+            >
+              {label.role.text}
+            </span>
+          )}
         </EdgeLabelRenderer>
       )}
     </>

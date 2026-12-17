@@ -109,6 +109,41 @@ describe('ComponentMenu', () => {
     expect(findRelationship(store().document.model, relationship)?.kind).toBe('identifying');
   });
 
+  it('offers no role names on a relationship between two different entities', () => {
+    const { relationship } = seed();
+    renderMenu();
+    openOn(relationship);
+    expect(screen.queryByRole('group', { name: 'Roles' })).toBeNull();
+  });
+
+  it('edits the role names of a self-relationship', async () => {
+    const user = userEvent.setup();
+    const employee = store().addEntityAt({ x: 0, y: 0 });
+    store().rename(employee, 'EMPLOYEE');
+    const supervises = store().addRelationshipBetween([employee, employee], { x: 300, y: 0 });
+    renderMenu();
+    openOn(supervises);
+
+    const first = screen.getByLabelText('Role of EMPLOYEE (end 1)');
+    await user.type(first, '  supervisor {Enter}');
+    const second = screen.getByLabelText('Role of EMPLOYEE (end 2)');
+    await user.type(second, 'boss{Escape}');
+
+    const ends = findRelationship(store().document.model, supervises)?.ends;
+    expect(ends?.map((end) => end.role)).toEqual(['supervisor', null]);
+    expect(screen.getByLabelText('Role of EMPLOYEE (end 1)')).toHaveValue('supervisor');
+    expect(screen.getByLabelText('Role of EMPLOYEE (end 2)')).toHaveValue('');
+
+    // Clearing a role removes it, and an unchanged field adds no undo step.
+    const before = useDocumentStore.temporal.getState().pastStates.length;
+    await user.click(screen.getByLabelText('Role of EMPLOYEE (end 2)'));
+    await user.tab();
+    expect(useDocumentStore.temporal.getState().pastStates.length).toBe(before);
+    await user.clear(screen.getByLabelText('Role of EMPLOYEE (end 1)'));
+    await user.tab();
+    expect(findRelationship(store().document.model, supervises)?.ends[0]?.role).toBeNull();
+  });
+
   it('does not offer entity kinds on a relationship', () => {
     const { relationship } = seed();
     openOn(relationship);

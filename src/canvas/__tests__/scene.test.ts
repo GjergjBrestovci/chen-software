@@ -7,14 +7,21 @@ import {
   addSpecialization,
   createEmptyDocument,
   setCardinality,
+  setEndRole,
 } from '../../model/operations';
 import { createColumnSpec } from '../../model/column';
 import { readDocumentJson } from '../../persistence/migrations';
 import type { ErDocument } from '../../model/types';
-import { distance, shapeSizeFor } from '../../geometry';
+import { distance, floatingEdge, shapeSizeFor } from '../../geometry';
 import type { Point, ShapeBox } from '../../geometry';
 import { ANCHOR_HANDLE_ID } from '../nodes/AnchorHandle';
-import { attributeEdgeId, buildScene, cardinalityEdgeId, midpointBetween } from '../scene';
+import {
+  SELF_RELATIONSHIP_GAP,
+  attributeEdgeId,
+  buildScene,
+  cardinalityEdgeId,
+  midpointBetween,
+} from '../scene';
 import type { AppNode } from '../scene';
 
 function bookstore(): ErDocument {
@@ -583,5 +590,65 @@ describe('specializations in the scene', () => {
     const spec = nodes.find((node) => node.id === 'isa');
     if (spec?.type !== 'specialization') throw new Error('scene lost the triangle');
     expect(spec.data.color).toBe('#7c3aed');
+  });
+});
+
+describe('self-relationships', () => {
+  function supervises(): ErDocument {
+    let document = createEmptyDocument();
+    document = addEntity(document, { id: 'emp', name: 'EMPLOYEE', position: { x: 0, y: 0 } });
+    document = addRelationship(document, {
+      id: 'sup',
+      name: 'supervises',
+      entityIds: ['emp', 'emp'],
+      position: { x: 300, y: 0 },
+    });
+    return document;
+  }
+
+  it('draws the two ends as separate lines with separate labels', () => {
+    const { edges } = scene(supervises());
+    const first = edges.find((edge) => edge.id === cardinalityEdgeId('sup', 0))?.data;
+    const second = edges.find((edge) => edge.id === cardinalityEdgeId('sup', 1))?.data;
+    if (!first?.label || !second?.label) throw new Error('scene lost an end');
+
+    expect(distance(first.segment.start, second.segment.start)).toBeGreaterThan(20);
+    expect(distance(first.segment.end, second.segment.end)).toBeGreaterThan(20);
+    expect(distance(first.label.position, second.label.position)).toBeGreaterThan(20);
+  });
+
+  it('shows role names beside their ends and leaves ends without one bare', () => {
+    let document = supervises();
+    document = setEndRole(document, { relationshipId: 'sup', endIndex: 0, role: 'supervisor' });
+    document = setEndRole(document, { relationshipId: 'sup', endIndex: 1, role: '   ' });
+    const { edges } = scene(document);
+    const first = edges.find((edge) => edge.id === cardinalityEdgeId('sup', 0))?.data?.label;
+    const second = edges.find((edge) => edge.id === cardinalityEdgeId('sup', 1))?.data?.label;
+
+    expect(first?.role?.text).toBe('supervisor');
+    expect(first?.role && distance(first.role.position, first.position)).toBeGreaterThan(5);
+    expect(second?.role).toBeNull();
+  });
+
+  it('keeps an ordinary end on the centre line with no role', () => {
+    const { edges, boxes } = scene(sample());
+    const data = edges.find((edge) => edge.id === cardinalityEdgeId('rel', 0))?.data;
+    const pub = boxes.get('pub');
+    const rel = boxes.get('rel');
+    if (!data || !pub || !rel) throw new Error('scene lost the end');
+    const centreLine = floatingEdge(pub, rel);
+    expect(distance(data.segment.start, centreLine.start)).toBeCloseTo(0, 6);
+    expect(distance(data.segment.end, centreLine.end)).toBeCloseTo(0, 6);
+    expect(data.label?.role).toBeNull();
+  });
+
+  it('places a new self-relationship diamond beside its entity', () => {
+    const { boxes } = scene(sample());
+    const book = boxes.get('book');
+    if (!book) throw new Error('no book');
+    const position = midpointBetween(boxes, 'book', 'book', '');
+    const size = shapeSizeFor('diamond', '');
+    expect(position.x).toBeCloseTo(book.center.x + book.size.width / 2 + SELF_RELATIONSHIP_GAP, 6);
+    expect(position.y + size.height / 2).toBeCloseTo(book.center.y, 6);
   });
 });

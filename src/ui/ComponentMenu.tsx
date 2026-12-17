@@ -1,4 +1,5 @@
-import type { ReactElement } from 'react';
+import { useRef, useState } from 'react';
+import type { KeyboardEvent, ReactElement } from 'react';
 import { ColumnDetails } from './ColumnDetails';
 import { MenuGroup, MenuItem, MenuPanel } from './MenuPanel';
 import { messages } from '../i18n/messages.en';
@@ -226,6 +227,98 @@ function RelationshipSection({ ids, items }: SectionProps<Relationship>): ReactE
   );
 }
 
+/**
+ * One end's role name, edited in place like the diagram title: Enter or
+ * leaving the field confirms, Escape puts the old name back.
+ */
+function RoleField({
+  relationshipId,
+  endIndex,
+  entityName,
+  role,
+}: {
+  relationshipId: Id;
+  endIndex: number;
+  entityName: string;
+  role: string;
+}): ReactElement {
+  const setEndRole = useDocumentStore((state) => state.setEndRole);
+  const [draft, setDraft] = useState(role);
+  // Escape blurs the field before React applies the reset; see TitleField.
+  const cancelling = useRef(false);
+  const label = messages.menu.roleFieldLabel(entityName, endIndex + 1);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    // Typing a role must never trigger the canvas shortcuts.
+    event.stopPropagation();
+    if (event.key === 'Enter') {
+      event.currentTarget.blur();
+    } else if (event.key === 'Escape') {
+      cancelling.current = true;
+      setDraft(role);
+      event.currentTarget.blur();
+    }
+  };
+
+  return (
+    <label className="chen-field chen-role-field">
+      <span>{label}</span>
+      <input
+        value={draft}
+        placeholder={messages.menu.rolePlaceholder}
+        onChange={(event) => {
+          setDraft(event.target.value);
+        }}
+        onKeyDown={onKeyDown}
+        onBlur={(event) => {
+          if (cancelling.current) {
+            cancelling.current = false;
+            return;
+          }
+          setEndRole(relationshipId, endIndex, event.target.value);
+        }}
+      />
+    </label>
+  );
+}
+
+/**
+ * Role names for the ends of one self-relationship, such as `supervisor` and
+ * `supervisee`. Only shown when a single relationship that joins an entity to
+ * itself is selected, since that is where a role is needed to tell the ends
+ * apart (and where the SQL export uses it to name the foreign keys).
+ */
+function RoleSection({
+  document,
+  relationship,
+}: {
+  document: ErDocument;
+  relationship: Relationship;
+}): ReactElement | null {
+  const entityIds = relationship.ends.map((end) => end.entityId);
+  if (new Set(entityIds).size === entityIds.length) {
+    return null;
+  }
+
+  return (
+    <MenuGroup label={messages.menu.roles}>
+      {relationship.ends.map((end, index) => {
+        const role = end.role ?? '';
+        return (
+          <RoleField
+            // Remounting on a new role resyncs the field after undo.
+            key={`${String(index)}:${role}`}
+            relationshipId={relationship.id}
+            endIndex={index}
+            entityName={findEntity(document.model, end.entityId)?.name ?? ''}
+            role={role}
+          />
+        );
+      })}
+    </MenuGroup>
+  );
+}
+
 function AttributeSection({ document, ids, items }: SectionProps<Attribute>): ReactElement {
   const setAttributeShape = useDocumentStore((state) => state.setAttributeShape);
   const setAttributeIdentifier = useDocumentStore((state) => state.setAttributeIdentifier);
@@ -398,6 +491,9 @@ export function ComponentMenu(): ReactElement | null {
         {entities && <SpecializationFromSelection document={document} ids={ids} items={entities} />}
         {relationships && (
           <RelationshipSection document={document} ids={ids} items={relationships} />
+        )}
+        {relationships?.length === 1 && relationships[0] && (
+          <RoleSection document={document} relationship={relationships[0]} />
         )}
         {attributes && <AttributeSection document={document} ids={ids} items={attributes} />}
         {specializations && (

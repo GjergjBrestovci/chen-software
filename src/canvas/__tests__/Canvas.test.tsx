@@ -212,23 +212,25 @@ describe('Canvas interactions', () => {
     });
   });
 
-  it('refuses a self-relationship and keeps the first pick', async () => {
+  it('creates a self-relationship when the same entity is picked twice', async () => {
     const user = userEvent.setup();
     renderCanvas();
 
     await user.keyboard('e');
-    await user.keyboard('BOOK{Enter}');
+    await user.keyboard('EMPLOYEE{Enter}');
+    const entityId = model().entities[0]?.id ?? '';
 
     await user.keyboard('r');
     expect(useUiStore.getState().relationshipMode.active).toBe(true);
 
-    clickShape('BOOK');
-    clickShape('BOOK');
+    clickShape('EMPLOYEE');
+    clickShape('EMPLOYEE');
 
-    expect(await screen.findByRole('status')).toHaveTextContent(/two different entities/i);
-    expect(model().relationships).toHaveLength(0);
-    expect(useUiStore.getState().relationshipMode.active).toBe(true);
-    expect(useUiStore.getState().relationshipMode.firstEntityId).not.toBeNull();
+    await waitFor(() => {
+      expect(model().relationships).toHaveLength(1);
+    });
+    expect(model().relationships[0]?.ends.map((end) => end.entityId)).toEqual([entityId, entityId]);
+    expect(useUiStore.getState().relationshipMode.active).toBe(false);
   });
 
   it('creates a relationship between two entities picked in relationship mode', async () => {
