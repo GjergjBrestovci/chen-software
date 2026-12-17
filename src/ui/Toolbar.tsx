@@ -81,11 +81,11 @@ export function Toolbar(props: ToolbarProps): ReactElement {
       <button
         type="button"
         onClick={props.onExportPdf}
-        title={messages.pdf.export}
-        aria-label={messages.pdf.export}
+        title={messages.pdf.exportAny}
+        aria-label={messages.pdf.exportAny}
       >
         <span aria-hidden="true" className="chen-icon chen-icon--pdf" />
-        {messages.pdf.export}
+        {messages.pdf.exportAny}
       </button>
 
       <button
