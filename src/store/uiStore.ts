@@ -5,6 +5,8 @@ import { DEFAULT_SQL_OPTIONS } from '../export/sqlOptions';
 import type { SqlOptions } from '../export/sqlOptions';
 import { DEFAULT_PDF_OPTIONS } from '../export/pdfOptions';
 import type { PdfOptions } from '../export/pdfOptions';
+
+export type ExportFormat = 'pdf' | 'png' | 'svg';
 import type { ErDocument, Id } from '../model/types';
 
 /**
@@ -46,6 +48,8 @@ export interface UiStore {
   exportDialogOpen: boolean;
   /** Remembered between exports, so a student types their name once. */
   pdfOptions: PdfOptions;
+  /** What the export dialog makes: a PDF page, or an image to paste elsewhere. */
+  exportFormat: ExportFormat;
   sqlDialogOpen: boolean;
   sqlOptions: SqlOptions;
   /** Transient message shown to the student, e.g. why an action did nothing. */
@@ -65,6 +69,7 @@ export interface UiStore {
   openExportDialog: () => void;
   closeExportDialog: () => void;
   setPdfOptions: (changes: Partial<PdfOptions>) => void;
+  setExportFormat: (format: ExportFormat) => void;
   openSqlDialog: () => void;
   closeSqlDialog: () => void;
   setSqlOptions: (changes: Partial<SqlOptions>) => void;
@@ -120,6 +125,7 @@ export const useUiStore = create<UiStore>()(
       exportedDocument: null,
       exportDialogOpen: false,
       pdfOptions: DEFAULT_PDF_OPTIONS,
+      exportFormat: 'pdf',
       sqlDialogOpen: false,
       sqlOptions: DEFAULT_SQL_OPTIONS,
       notice: null,
@@ -170,6 +176,9 @@ export const useUiStore = create<UiStore>()(
       setPdfOptions: (changes) => {
         set((state) => ({ pdfOptions: { ...state.pdfOptions, ...changes } }));
       },
+      setExportFormat: (format) => {
+        set({ exportFormat: format });
+      },
       openSqlDialog: () => {
         set({ sqlDialogOpen: true });
       },
@@ -196,6 +205,7 @@ export const useUiStore = create<UiStore>()(
         snapToGrid: state.snapToGrid,
         theme: state.theme,
         pdfOptions: state.pdfOptions,
+        exportFormat: state.exportFormat,
         sqlOptions: state.sqlOptions,
       }),
     },
