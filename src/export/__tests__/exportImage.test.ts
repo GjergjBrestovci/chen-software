@@ -10,7 +10,7 @@ import {
   exportPng,
   exportSvg,
 } from '../exportImage';
-import { createEmptyDocument, setTitle } from '../../model/operations';
+import { addEntity, createEmptyDocument, setTitle } from '../../model/operations';
 import { readDocumentJson } from '../../persistence/migrations';
 import type { ErDocument } from '../../model/types';
 
@@ -22,7 +22,7 @@ function university(): ErDocument {
   return outcome.value.document;
 }
 
-const OPTIONS = { standardNotation: false };
+const OPTIONS = { standardNotation: false, includeHeader: false, studentName: '' };
 
 /** jsdom has no object URLs, image decoding or canvas; these stand in for them. */
 let downloads: string[];
@@ -97,6 +97,35 @@ describe('buildSvg', () => {
       ),
     );
     expect(svg).toContain('STUDENT');
+  });
+
+  it('puts the title and the student name on top when asked, like the PDF', () => {
+    const plain = buildSvg(university(), OPTIONS);
+    const withHeader = buildSvg(setTitle(university(), 'Uni <draft>'), {
+      ...OPTIONS,
+      includeHeader: true,
+      studentName: '  Ada Lovelace ',
+    });
+    expect(withHeader.height).toBeGreaterThan(plain.height);
+    expect(withHeader.width).toBeGreaterThanOrEqual(plain.width);
+    expect(withHeader.svg).toContain('font-weight="bold" fill="#1a1a1a">Uni &lt;draft&gt;</text>');
+    expect(withHeader.svg).toContain('>Ada Lovelace</text>');
+    expect(plain.svg).not.toContain('Uni');
+  });
+
+  it('uses the untitled name, and no name line, when both are empty', () => {
+    const { svg } = buildSvg(setTitle(university(), ' '), { ...OPTIONS, includeHeader: true });
+    expect(svg.match(/<text[^>]*font-size="16"/g)).toHaveLength(1);
+    expect(svg).not.toMatch(/font-size="11" fill="#1a1a1a">/);
+  });
+
+  it('widens the image for a title longer than the diagram', () => {
+    let document = createEmptyDocument();
+    document = addEntity(document, { id: 'a', name: 'A', position: { x: 0, y: 0 } });
+    document = setTitle(document, 'A very long diagram title that is wider than one entity');
+    const plain = buildSvg(document, OPTIONS);
+    const withHeader = buildSvg(document, { ...OPTIONS, includeHeader: true });
+    expect(withHeader.width).toBeGreaterThan(plain.width);
   });
 
   it('refuses an empty diagram', () => {

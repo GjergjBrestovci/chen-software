@@ -1,3 +1,5 @@
+import { measureTextWidth } from '../geometry';
+import { messages } from '../i18n/messages.en';
 import type { ErDocument } from '../model/types';
 import { fileNameFor } from '../persistence/fileIO';
 import { describeDiagram } from './drawing';
@@ -20,6 +22,19 @@ const BACKGROUND = '#ffffff';
 export interface ImageOptions {
   /** Leave out the crown and plug, which are not Chen notation. */
   standardNotation: boolean;
+  /** Put the diagram title, and the student's name if given, at the top, as the PDF does. */
+  includeHeader: boolean;
+  studentName: string;
+}
+
+const TITLE_SIZE = 16;
+const NAME_SIZE = 11;
+const LINE_GAP = 4;
+const HEADER_GAP = 16;
+const HEADER_PADDING = 16;
+
+function escapeText(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /** Thrown when there is nothing on the canvas to make an image of. */
@@ -40,11 +55,41 @@ export function buildSvg(document: ErDocument, options: ImageOptions): RenderedS
   }
   // A transparent image turns dark text unreadable on a dark slide or page.
   // The view box starts where the diagram starts, not at 0,0.
-  const [x = '0', y = '0', w = '0', h = '0'] =
-    /viewBox="([^"]*)"/.exec(rendered.svg)?.[1]?.split(' ') ?? [];
-  const background = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${BACKGROUND}"/>`;
-  const svg = rendered.svg.replace(/^(<svg[^>]*>)/, `$1${background}`);
-  return { ...rendered, svg };
+  const [x0 = 0, y0 = 0, w0 = 0, h0 = 0] = (
+    /viewBox="([^"]*)"/.exec(rendered.svg)?.[1]?.split(' ') ?? []
+  ).map(Number);
+
+  let header = '';
+  const x = x0;
+  let y = y0;
+  let width = w0;
+  let height = h0;
+  if (options.includeHeader) {
+    const title = document.title.trim().length > 0 ? document.title : messages.document.untitled;
+    const name = options.studentName.trim();
+    const headerHeight =
+      HEADER_PADDING + TITLE_SIZE + (name.length > 0 ? LINE_GAP + NAME_SIZE : 0) + HEADER_GAP;
+    const left = x0 + HEADER_PADDING;
+    const textWidth = Math.max(
+      measureTextWidth(title, TITLE_SIZE),
+      name.length > 0 ? measureTextWidth(name, NAME_SIZE) : 0,
+    );
+    y = y0 - headerHeight;
+    height = h0 + headerHeight;
+    width = Math.max(w0, textWidth + 2 * HEADER_PADDING);
+    header =
+      `<text x="${String(left)}" y="${String(y + HEADER_PADDING + TITLE_SIZE)}" font-family="helvetica" font-size="${String(TITLE_SIZE)}" font-weight="bold" fill="#1a1a1a">${escapeText(title)}</text>` +
+      (name.length > 0
+        ? `<text x="${String(left)}" y="${String(y + HEADER_PADDING + TITLE_SIZE + LINE_GAP + NAME_SIZE)}" font-family="helvetica" font-size="${String(NAME_SIZE)}" fill="#1a1a1a">${escapeText(name)}</text>`
+        : '');
+  }
+
+  const background = `<rect x="${String(x)}" y="${String(y)}" width="${String(width)}" height="${String(height)}" fill="${BACKGROUND}"/>`;
+  const svg = rendered.svg.replace(
+    /^<svg[^>]*>/,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${String(x)} ${String(y)} ${String(width)} ${String(height)}" width="${String(width)}" height="${String(height)}">${background}${header}`,
+  );
+  return { svg, width, height };
 }
 
 function download(blob: Blob, fileName: string): void {

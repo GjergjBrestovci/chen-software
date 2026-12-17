@@ -122,14 +122,15 @@ describe('ExportDialog', () => {
     expect(useUiStore.getState().exportDialogOpen).toBe(true);
   });
 
-  it('exports a PNG image, hiding the page options that only a PDF has', async () => {
+  it('exports a PNG image with the title and name, hiding the page options', async () => {
     const user = userEvent.setup();
     openDialog();
     renderDialog();
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Format' }), 'png');
     expect(screen.queryByRole('combobox', { name: 'Page size' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: 'Your name' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Orientation' })).not.toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Your name' }), 'Ada');
     await user.click(screen.getByRole('checkbox', { name: /standard chen notation/i }));
     await user.click(screen.getByRole('button', { name: 'Export PNG' }));
 
@@ -138,6 +139,8 @@ describe('ExportDialog', () => {
     });
     expect(exportPng).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bookstore' }), {
       standardNotation: true,
+      includeHeader: true,
+      studentName: 'Ada',
     });
     expect(exportPdf).not.toHaveBeenCalled();
     expect(useUiStore.getState().exportFormat).toBe('png');
@@ -156,6 +159,8 @@ describe('ExportDialog', () => {
     });
     expect(exportSvg).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bookstore' }), {
       standardNotation: false,
+      includeHeader: true,
+      studentName: '',
     });
   });
 

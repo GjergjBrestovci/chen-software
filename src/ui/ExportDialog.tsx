@@ -53,7 +53,11 @@ export function ExportDialog(): ReactElement | null {
         await exportPdf(document, options);
       } else {
         const { exportPng, exportSvg } = await import('../export/exportImage');
-        const imageOptions = { standardNotation: options.standardNotation };
+        const imageOptions = {
+          standardNotation: options.standardNotation,
+          includeHeader: options.includeHeader,
+          studentName: options.studentName,
+        };
         if (format === 'png') {
           await exportPng(document, imageOptions);
         } else {
@@ -135,31 +139,31 @@ export function ExportDialog(): ReactElement | null {
                 <option value="landscape">{messages.pdf.landscape}</option>
               </select>
             </label>
-
-            <label className="chen-check">
-              <input
-                type="checkbox"
-                checked={options.includeHeader}
-                onChange={(event) => {
-                  setPdfOptions({ includeHeader: event.target.checked });
-                }}
-              />
-              {messages.pdf.includeHeader}
-            </label>
-
-            <label className="chen-field">
-              <span>{messages.pdf.studentName}</span>
-              <input
-                value={options.studentName}
-                placeholder={messages.pdf.studentNamePlaceholder}
-                disabled={!options.includeHeader}
-                onChange={(event) => {
-                  setPdfOptions({ studentName: event.target.value });
-                }}
-              />
-            </label>
           </>
         )}
+
+        <label className="chen-check">
+          <input
+            type="checkbox"
+            checked={options.includeHeader}
+            onChange={(event) => {
+              setPdfOptions({ includeHeader: event.target.checked });
+            }}
+          />
+          {messages.pdf.includeHeader}
+        </label>
+
+        <label className="chen-field">
+          <span>{messages.pdf.studentName}</span>
+          <input
+            value={options.studentName}
+            placeholder={messages.pdf.studentNamePlaceholder}
+            disabled={!options.includeHeader}
+            onChange={(event) => {
+              setPdfOptions({ studentName: event.target.value });
+            }}
+          />
+        </label>
 
         <label className="chen-check">
           <input
