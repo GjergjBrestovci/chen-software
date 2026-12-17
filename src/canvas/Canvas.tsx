@@ -225,12 +225,7 @@ export function Canvas(): ReactElement {
         notify(messages.canvas.pickSecondEntity);
         return;
       }
-      if (relationshipMode.firstEntityId === node.id) {
-        // Self-relationships are phase 2. Stay armed and keep the first pick,
-        // so the student can simply click a different second entity.
-        notify(messages.canvas.selfRelationshipRejected);
-        return;
-      }
+      // Picking the same entity twice makes a self-relationship.
       createRelationship(relationshipMode.firstEntityId, node.id);
       cancelRelationshipMode();
     },
@@ -267,11 +262,7 @@ export function Canvas(): ReactElement {
           }
           break;
         case 'reject':
-          notify(
-            decision.reason === 'self'
-              ? messages.canvas.selfRelationshipRejected
-              : messages.canvas.relationshipNeedsEntities,
-          );
+          notify(messages.canvas.relationshipNeedsEntities);
           break;
         case 'ignore':
           break;

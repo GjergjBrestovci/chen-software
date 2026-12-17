@@ -6,8 +6,11 @@ import type { Edge, Node } from '@xyflow/react';
 import {
   arrowHeadAt,
   boxFromTopLeft,
-  cardinalityLabelPlacement,
+  endLabelPlacement,
   floatingEdge,
+  offsetEdge,
+  sideForOffset,
+  spreadOffset,
   shapeSizeFor,
   topLeftOf,
 } from '../geometry';
@@ -102,6 +105,8 @@ export type CardinalityLabel = {
   value: Cardinality | null;
   minMax: MinMax | null;
   position: Point;
+  /** This end's role name and where it sits, shown on self-relationships. */
+  role: { text: string; position: Point } | null;
 };
 
 export type ChenEdgeData = {
@@ -366,16 +371,26 @@ export function buildScene(input: SceneInput): Scene {
   }
 
   for (const { relationship, box: diamond } of placedRelationships) {
+    // Ends that share an entity, as the two ends of a self-relationship do,
+    // each get their own line and labels, the same way the PDF draws them.
+    const seen = new Map<Id, number>();
+
     relationship.ends.forEach((end, index) => {
       const entity = boxes.get(end.entityId);
       if (!entity) {
         return;
       }
-      const placement = cardinalityLabelPlacement(
-        entity,
-        diamond,
-        document.notation === 'min-max' ? { text: formatMinMax(end.minMax) } : {},
-      );
+      const nth = seen.get(end.entityId) ?? 0;
+      seen.set(end.entityId, nth + 1);
+      const sharing = relationship.ends.filter((other) => other.entityId === end.entityId).length;
+      const offset = spreadOffset(nth, sharing);
+      const segment = offsetEdge(entity, diamond, offset);
+      const role = end.role?.trim() ? end.role.trim() : null;
+      const placement = endLabelPlacement(segment, {
+        side: sideForOffset(offset),
+        role,
+        ...(document.notation === 'min-max' ? { text: formatMinMax(end.minMax) } : {}),
+      });
 
       edges.push({
         id: cardinalityEdgeId(relationship.id, index),
@@ -386,7 +401,7 @@ export function buildScene(input: SceneInput): Scene {
         targetHandle: ANCHOR_HANDLE_ID,
         selectable: false,
         data: {
-          segment: floatingEdge(entity, diamond),
+          segment,
           // The label belongs to the entity this end counts (SPEC.md §5).
           label: {
             relationshipId: relationship.id,
@@ -395,6 +410,10 @@ export function buildScene(input: SceneInput): Scene {
             value: end.cardinality,
             minMax: end.minMax,
             position: placement.position,
+            role:
+              role !== null && placement.rolePosition
+                ? { text: role, position: placement.rolePosition }
+                : null,
           },
           arrow: null,
         },
@@ -405,7 +424,13 @@ export function buildScene(input: SceneInput): Scene {
   return { nodes, edges, boxes };
 }
 
-/** Midpoint between two elements, used to place a new relationship diamond. */
+/** Room between an entity and the diamond of a new self-relationship on it. */
+export const SELF_RELATIONSHIP_GAP = 80;
+
+/**
+ * Midpoint between two elements, used to place a new relationship diamond.
+ * For a self-relationship (the same id twice) it is a spot beside the entity.
+ */
 export function midpointBetween(
   boxes: ReadonlyMap<Id, ShapeBox>,
   firstId: Id,
@@ -415,6 +440,15 @@ export function midpointBetween(
   const first = boxes.get(firstId);
   const second = boxes.get(secondId);
   const size = shapeSizeFor('diamond', diamondName);
+
+  if (firstId === secondId && first) {
+    // A self-relationship: there is no "between", so the diamond goes to the
+    // right of the entity, far enough out for both lines and their labels.
+    return {
+      x: first.center.x + first.size.width / 2 + SELF_RELATIONSHIP_GAP,
+      y: first.center.y - size.height / 2,
+    };
+  }
 
   const centerX = ((first?.center.x ?? 0) + (second?.center.x ?? 0)) / 2;
   const centerY = ((first?.center.y ?? 0) + (second?.center.y ?? 0)) / 2;

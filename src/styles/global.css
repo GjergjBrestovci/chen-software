@@ -283,6 +283,18 @@ body {
   border-color: var(--chen-accent);
 }
 
+/* The role name on an end of a self-relationship, as the PDF draws it. */
+.chen-role {
+  color: var(--chen-ink);
+  font-family: var(--chen-font);
+  font-size: 11px;
+  font-style: italic;
+  line-height: 1;
+  pointer-events: none;
+  position: absolute;
+  white-space: nowrap;
+}
+
 /* An undecided cardinality is a dashed, clickable placeholder (SPEC.md §5). */
 .chen-cardinality--unset {
   border: 1px dashed var(--chen-danger);
@@ -769,6 +781,12 @@ body {
 
 .chen-field input:disabled {
   opacity: 0.5;
+}
+
+/* A role name field among the sidebar's menu items. */
+.chen-role-field {
+  flex: 1 1 100%;
+  padding: 2px 6px;
 }
 
 .chen-check {

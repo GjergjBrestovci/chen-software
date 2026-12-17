@@ -83,10 +83,9 @@ export const messages = {
     minMaxPlaceholder: '0,n',
     minMaxInvalid:
       'Type two numbers, such as 1,3, or a number and n. max must be at least 1 and at least min.',
-    selfRelationshipRejected: 'A relationship needs two different entities.',
     relationshipNeedsEntities: 'Relationships connect two entities. Pick an entity.',
     pickFirstEntity: 'Pick the first entity.',
-    pickSecondEntity: 'Now pick the second entity.',
+    pickSecondEntity: 'Now pick the second entity, or the same one again for a self-relationship.',
     attributeNeedsOwner:
       'Select one entity, relationship or composite attribute first, then press A.',
     attributeNotComposite: 'Only a composite attribute has parts. Make it composite first.',
@@ -198,6 +197,10 @@ export const messages = {
     weak: 'Weak',
     relationshipKind: 'Relationship',
     identifying: 'Identifying',
+    roles: 'Roles',
+    roleFieldLabel: (entity: string, position: number): string =>
+      `Role of ${entity} (end ${String(position)})`,
+    rolePlaceholder: 'e.g. supervisor',
     attributeShape: 'Shape',
     simple: 'Simple',
     composite: 'Composite',

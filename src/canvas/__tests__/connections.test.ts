@@ -30,10 +30,11 @@ describe('decideConnect', () => {
     ).toEqual({ kind: 'ignore' });
   });
 
-  it('refuses to connect an entity to itself here', () => {
+  it('connects an entity to itself as a self-relationship', () => {
     expect(decideConnect({ ...base, source: 'book', target: 'book' })).toEqual({
-      kind: 'reject',
-      reason: 'self',
+      kind: 'create',
+      source: 'book',
+      target: 'book',
     });
   });
 
@@ -143,7 +144,7 @@ describe('decideConnect with specialization triangles', () => {
   it('refuses triangle-to-triangle and triangle-to-anything-strange', () => {
     expect(decideConnect({ ...base, source: 'isa', target: 'isa' })).toEqual({
       kind: 'reject',
-      reason: 'self',
+      reason: 'not-entities',
     });
     expect(decideConnect({ ...base, source: 'isa', target: 'writes' })).toEqual({
       kind: 'reject',

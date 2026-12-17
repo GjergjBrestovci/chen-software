@@ -49,6 +49,8 @@ export interface DocumentStore {
   setCardinality: (relationshipId: Id, endIndex: number, value: Cardinality | null) => void;
   cycleCardinality: (relationshipId: Id, endIndex: number) => void;
   setMinMax: (relationshipId: Id, endIndex: number, value: MinMax | null) => void;
+  /** An empty or blank name removes the role. */
+  setEndRole: (relationshipId: Id, endIndex: number, role: string) => void;
   setNotation: (notation: Notation) => void;
   // These take one id or several. Several is still one undo entry, and it is
   // all or nothing: one id the model refuses leaves every one unchanged.
@@ -175,6 +177,23 @@ export const useDocumentStore = create<DocumentStore>()(
             endIndex,
             cardinality: value,
           }),
+        });
+      },
+
+      setEndRole: (relationshipId, endIndex, role) => {
+        const document = get().document;
+        const end = findRelationship(document.model, relationshipId)?.ends[endIndex];
+        if (!end) {
+          return;
+        }
+        const trimmed = role.trim();
+        const next = trimmed.length > 0 ? trimmed : null;
+        // Leaving the field unchanged must not fill the undo history.
+        if (next === end.role) {
+          return;
+        }
+        set({
+          document: operations.setEndRole(document, { relationshipId, endIndex, role: next }),
         });
       },
 

@@ -26,6 +26,7 @@ function labelFor(relationshipId: string, value: Cardinality | null): Cardinalit
     value,
     minMax: null,
     position: { x: 10, y: 20 },
+    role: null,
   };
 }
 
@@ -122,6 +123,7 @@ describe('CardinalityChip in the min-max notation', () => {
       value: null,
       minMax: findRelationship(store().document.model, relationshipId)?.ends[0]?.minMax ?? null,
       position: { x: 10, y: 20 },
+      role: null,
     };
   }
 

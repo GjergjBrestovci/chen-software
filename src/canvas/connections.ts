@@ -12,7 +12,7 @@ export type ConnectionDecision =
   | { kind: 'create'; source: Id; target: Id }
   /** Drop an entity on a specialization triangle to make it a subclass. */
   | { kind: 'attach'; specId: Id; entityId: Id }
-  | { kind: 'reject'; reason: 'self' | 'not-entities' }
+  | { kind: 'reject'; reason: 'not-entities' }
   | { kind: 'ignore' };
 
 const IGNORE: ConnectionDecision = { kind: 'ignore' };
@@ -32,10 +32,6 @@ export function decideConnect(input: ConnectInput): ConnectionDecision {
     // connection, or one pair of clicks makes two relationships.
     return IGNORE;
   }
-  if (input.source === input.target) {
-    return { kind: 'reject', reason: 'self' };
-  }
-
   const sourceKind = input.kindOf(input.source);
   const targetKind = input.kindOf(input.target);
   if (sourceKind === 'specialization' || targetKind === 'specialization') {
@@ -50,6 +46,8 @@ export function decideConnect(input: ConnectInput): ConnectionDecision {
   if (sourceKind !== 'entity' || targetKind !== 'entity') {
     return { kind: 'reject', reason: 'not-entities' };
   }
+  // The same entity on both ends is a self-relationship (a recursive
+  // relationship, such as an employee who supervises other employees).
   return { kind: 'create', source: input.source, target: input.target };
 }
 

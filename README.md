@@ -12,6 +12,7 @@ diagram is autosaved locally.
 
 - Entities (regular and weak), relationships (regular and identifying) and
   attributes (simple, composite, multivalued, derived)
+- Self-relationships (an entity related to itself), with a role name on each end
 - Keys and partial keys, cardinalities (`1`, `N`, `M`) and total or partial
   participation, or `(min,max)` pairs instead — switch per diagram
 - Generalization and specialization: entities grouped under a superclass, or
