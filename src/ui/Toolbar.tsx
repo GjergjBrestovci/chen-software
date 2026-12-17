@@ -19,6 +19,7 @@ export interface ToolbarProps {
   onAddAttribute: () => void;
   onToggleRelationshipMode: () => void;
   onDeleteSelection: () => void;
+  onTidyUp: () => void;
   onToggleSnap: () => void;
   onToggleMinMax: () => void;
   onToggleTheme: () => void;
@@ -30,6 +31,8 @@ export interface ToolbarProps {
   minMaxNotation: boolean;
   canAddAttribute: boolean;
   canDelete: boolean;
+  /** False for an empty diagram, which has nothing to arrange. */
+  canTidyUp: boolean;
   canUndo: boolean;
   canRedo: boolean;
 }
@@ -141,6 +144,17 @@ export function Toolbar(props: ToolbarProps): ReactElement {
       >
         <span aria-hidden="true" className="chen-icon chen-icon--delete" />
         {toolbar.deleteSelection}
+      </button>
+
+      <button
+        type="button"
+        onClick={props.onTidyUp}
+        disabled={!props.canTidyUp}
+        title={toolbar.tidyUpHint}
+        aria-label={toolbar.tidyUp}
+      >
+        <span aria-hidden="true" className="chen-icon chen-icon--tidy" />
+        {toolbar.tidyUp}
       </button>
 
       <span className="chen-toolbar-separator" aria-hidden="true" />

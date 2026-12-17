@@ -141,6 +141,25 @@ describe('documentStore undo history', () => {
     expect(pastLength()).toBe(2);
   });
 
+  it('records one entry for Tidy up, and none when there is nothing to tidy', () => {
+    store().tidyUp();
+    expect(pastLength()).toBe(0);
+
+    const a = store().addEntityAt({ x: 0, y: 0 });
+    const b = store().addEntityAt({ x: 0, y: 0 });
+    store().addRelationshipBetween([a, b], { x: 0, y: 0 });
+    store().addAttributeTo(a);
+    const before = pastLength();
+    const positions = store().document.layout.positions;
+
+    store().tidyUp();
+    expect(pastLength()).toBe(before + 1);
+    expect(store().document.layout.positions).not.toEqual(positions);
+
+    useDocumentStore.temporal.getState().undo();
+    expect(store().document.layout.positions).toEqual(positions);
+  });
+
   it('records one entry for a whole drag, however many elements moved', () => {
     const a = store().addEntityAt({ x: 0, y: 0 });
     const b = store().addEntityAt({ x: 100, y: 0 });
