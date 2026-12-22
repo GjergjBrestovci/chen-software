@@ -119,6 +119,19 @@ describe('buildSvg', () => {
     expect(svg).not.toMatch(/font-size="11" fill="#1a1a1a">/);
   });
 
+  it('keeps dollar signs in the title and name as typed', () => {
+    const title = "Cost $$ $& $' $` $1";
+    const { svg } = buildSvg(setTitle(university(), title), {
+      ...OPTIONS,
+      includeHeader: true,
+      studentName: "$& $' Ada",
+    });
+    const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    expect(parsed.querySelector('parsererror')).toBeNull();
+    const texts = [...parsed.querySelectorAll('text')].map((text) => text.textContent);
+    expect(texts.slice(0, 2)).toEqual([title, "$& $' Ada"]);
+  });
+
   it('widens the image for a title longer than the diagram', () => {
     let document = createEmptyDocument();
     document = addEntity(document, { id: 'a', name: 'A', position: { x: 0, y: 0 } });

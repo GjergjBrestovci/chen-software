@@ -85,9 +85,12 @@ export function buildSvg(document: ErDocument, options: ImageOptions): RenderedS
   }
 
   const background = `<rect x="${String(x)}" y="${String(y)}" width="${String(width)}" height="${String(height)}" fill="${BACKGROUND}"/>`;
+  // A function, not a string: a title may hold `$&` or `$$`, which a replacement
+  // string would treat as patterns.
   const svg = rendered.svg.replace(
     /^<svg[^>]*>/,
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${String(x)} ${String(y)} ${String(width)} ${String(height)}" width="${String(width)}" height="${String(height)}">${background}${header}`,
+    () =>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${String(x)} ${String(y)} ${String(width)} ${String(height)}" width="${String(width)}" height="${String(height)}">${background}${header}`,
   );
   return { svg, width, height };
 }
