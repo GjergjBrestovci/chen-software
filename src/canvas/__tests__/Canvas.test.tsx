@@ -212,23 +212,28 @@ describe('Canvas interactions', () => {
     });
   });
 
-  it('refuses a self-relationship and keeps the first pick', async () => {
+  it('creates a self-relationship when the same entity is picked twice', async () => {
     const user = userEvent.setup();
     renderCanvas();
 
     await user.keyboard('e');
-    await user.keyboard('BOOK{Enter}');
+    await user.keyboard('EMPLOYEE{Enter}');
 
     await user.keyboard('r');
-    expect(useUiStore.getState().relationshipMode.active).toBe(true);
+    clickShape('EMPLOYEE');
+    expect(await screen.findByRole('status')).toHaveTextContent(/same one again/i);
+    clickShape('EMPLOYEE');
 
-    clickShape('BOOK');
-    clickShape('BOOK');
+    const [relationship] = model().relationships;
+    const entityId = model().entities[0]?.id;
+    expect(relationship?.ends.map((end) => end.entityId)).toEqual([entityId, entityId]);
+    expect(useUiStore.getState().relationshipMode.active).toBe(false);
+    // Opened for naming, like any new relationship.
+    expect(useUiStore.getState().renamingId).toBe(relationship?.id);
 
-    expect(await screen.findByRole('status')).toHaveTextContent(/two different entities/i);
-    expect(model().relationships).toHaveLength(0);
-    expect(useUiStore.getState().relationshipMode.active).toBe(true);
-    expect(useUiStore.getState().relationshipMode.firstEntityId).not.toBeNull();
+    // The diamond sits beside the entity, not buried under it.
+    const { positions } = useDocumentStore.getState().document.layout;
+    expect(positions[relationship?.id ?? '']?.x).toBeGreaterThan(positions[entityId ?? '']?.x ?? 0);
   });
 
   it('creates a relationship between two entities picked in relationship mode', async () => {

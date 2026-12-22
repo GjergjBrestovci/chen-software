@@ -613,4 +613,72 @@ describe('specialization menu', () => {
     expect(findSpecialization(store().document.model, specId)?.subIds).toEqual([teacher]);
     expect(screen.getByRole('status')).toBeInTheDocument();
   });
+
+  describe('role names', () => {
+    function selfRelationship(): { entity: Id; relationship: Id } {
+      const entity = store().addEntityAt({ x: 0, y: 0 });
+      store().rename(entity, 'EMPLOYEE');
+      const relationship = store().addRelationshipBetween([entity, entity], { x: 300, y: 0 });
+      return { entity, relationship };
+    }
+
+    const roles = (id: Id): (string | null)[] =>
+      findRelationship(store().document.model, id)?.ends.map((end) => end.role) ?? [];
+
+    it('offers a role field per end of a self-relationship', () => {
+      const { relationship } = selfRelationship();
+      renderMenu();
+      openOn(relationship);
+
+      expect(screen.getByRole('region', { name: /role names/i })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: /EMPLOYEE, end 1/ })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: /EMPLOYEE, end 2/ })).toBeInTheDocument();
+    });
+
+    it('offers no role fields on a relationship between different entities', () => {
+      const { relationship } = seed();
+      renderMenu();
+      openOn(relationship);
+      expect(screen.queryByRole('region', { name: /role names/i })).not.toBeInTheDocument();
+    });
+
+    it('stores a role on Enter and on leaving the field', async () => {
+      const user = userEvent.setup();
+      const { relationship } = selfRelationship();
+      renderMenu();
+      openOn(relationship);
+
+      await user.type(screen.getByRole('textbox', { name: /end 1/ }), 'supervisor{Enter}');
+      expect(roles(relationship)).toEqual(['supervisor', null]);
+
+      await user.type(screen.getByRole('textbox', { name: /end 2/ }), 'supervisee');
+      await user.tab();
+      expect(roles(relationship)).toEqual(['supervisor', 'supervisee']);
+    });
+
+    it('puts back the stored role on Escape', async () => {
+      const user = userEvent.setup();
+      const { relationship } = selfRelationship();
+      store().setEndRole(relationship, 0, 'supervisor');
+      renderMenu();
+      openOn(relationship);
+
+      const field = screen.getByRole('textbox', { name: /end 1/ });
+      await user.clear(field);
+      await user.type(field, 'boss{Escape}');
+      expect(field).toHaveValue('supervisor');
+      expect(roles(relationship)).toEqual(['supervisor', null]);
+    });
+
+    it('keeps typed letters away from the canvas shortcuts', async () => {
+      const user = userEvent.setup();
+      const { relationship } = selfRelationship();
+      renderMenu();
+      openOn(relationship);
+      const entitiesBefore = store().document.model.entities.length;
+
+      await user.type(screen.getByRole('textbox', { name: /end 1/ }), 'e');
+      expect(store().document.model.entities).toHaveLength(entitiesBefore);
+    });
+  });
 });
