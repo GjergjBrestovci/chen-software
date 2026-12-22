@@ -256,6 +256,24 @@ describe('Canvas interactions', () => {
     expect(useUiStore.getState().relationshipMode.active).toBe(false);
   });
 
+  it('tidies the diagram from the toolbar, and only once there is something to tidy', async () => {
+    const user = userEvent.setup();
+    renderCanvas();
+    const button = screen.getByRole('button', { name: 'Tidy up' });
+    expect(button).toBeDisabled();
+
+    await user.keyboard('e');
+    await user.keyboard('BOOK{Enter}');
+    await user.keyboard('e');
+    await user.keyboard('AUTHOR{Enter}');
+    const before = useDocumentStore.getState().document.layout.positions;
+
+    await user.click(screen.getByRole('button', { name: 'Tidy up' }));
+
+    expect(useDocumentStore.getState().document.layout.positions).not.toEqual(before);
+    expect(model().entities).toHaveLength(2);
+  });
+
   it('deletes the selection with Delete, cascading to attributes', async () => {
     const user = userEvent.setup();
     renderCanvas();

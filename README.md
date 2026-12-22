@@ -21,6 +21,7 @@ diagram is autosaved locally.
   disjoint or overlapping, drawn as the classic ISA triangle with an arrow
   pointing at the superclass
 - Drag, pan, zoom, snap to grid, multi-select, undo and redo
+- Tidy up: one click rearranges the whole diagram so nothing overlaps
 - Light and dark theme, with a colour per component
 - Save and open diagrams as `.erd.json` files
 - Export as a vector PDF, or as MySQL `CREATE TABLE` statements

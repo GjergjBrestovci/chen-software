@@ -274,6 +274,8 @@ export const messages = {
     relationshipModeShortcut: 'R',
     deleteSelection: 'Delete selection',
     deleteSelectionShortcut: 'Delete',
+    tidyUp: 'Tidy up',
+    tidyUpHint: 'Rearrange the whole diagram so nothing overlaps. Undo puts it back.',
     undo: 'Undo',
     undoShortcut: 'Ctrl+Z',
     redo: 'Redo',
