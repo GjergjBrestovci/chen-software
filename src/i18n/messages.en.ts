@@ -83,10 +83,10 @@ export const messages = {
     minMaxPlaceholder: '0,n',
     minMaxInvalid:
       'Type two numbers, such as 1,3, or a number and n. max must be at least 1 and at least min.',
-    selfRelationshipRejected: 'A relationship needs two different entities.',
+    selfRelationshipByDrag: 'To connect an entity to itself, press R and click it twice.',
     relationshipNeedsEntities: 'Relationships connect two entities. Pick an entity.',
     pickFirstEntity: 'Pick the first entity.',
-    pickSecondEntity: 'Now pick the second entity.',
+    pickSecondEntity: 'Now pick the second entity, or the same one again for a self-relationship.',
     attributeNeedsOwner:
       'Select one entity, relationship or composite attribute first, then press A.',
     attributeNotComposite: 'Only a composite attribute has parts. Make it composite first.',
@@ -232,6 +232,15 @@ export const messages = {
     overlapping: 'Overlapping',
     /** The listed subclasses are this superclass's specializations. */
     specializations: 'Specializations',
+  },
+
+  /** Role names on the ends of a self-relationship. */
+  roles: {
+    label: 'Role names',
+    title: (relationship: string): string => `Role names for ${relationship}`,
+    hint: 'Say what part each end plays, such as supervisor and supervisee. Export SQL uses them to name the foreign key columns.',
+    end: (entity: string, position: number): string => `${entity}, end ${String(position)}`,
+    placeholder: 'No role',
   },
 
   /** The column panel: details only the SQL export uses. */
