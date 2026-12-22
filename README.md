@@ -32,6 +32,7 @@ diagram is autosaved locally.
 | `E`                       | Add an entity                                   |
 | `A`                       | Add an attribute to the selection               |
 | `R`                       | Toggle relationship mode                        |
+| `I`                       | Build an ISA from the selected entities         |
 | `Delete`                  | Delete the selection                            |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo                                     |
 | `Ctrl+S`                  | Save                                            |

@@ -90,6 +90,8 @@ export const messages = {
     attributeNeedsOwner:
       'Select one entity, relationship or composite attribute first, then press A.',
     attributeNotComposite: 'Only a composite attribute has parts. Make it composite first.',
+    isaNeedsEntities:
+      'Select the superclass and at least one subclass, then press I. The topmost one becomes the superclass.',
     attachUnfit: 'Only a plain entity that belongs to no specialization can join a triangle.',
   },
 
@@ -272,6 +274,8 @@ export const messages = {
     addAttributeShortcut: 'A',
     relationshipMode: 'Relationship',
     relationshipModeShortcut: 'R',
+    addSpecialization: 'ISA',
+    addSpecializationShortcut: 'I',
     deleteSelection: 'Delete selection',
     deleteSelectionShortcut: 'Delete',
     undo: 'Undo',

@@ -5,6 +5,7 @@ export interface ShortcutHandlers {
   onNewEntity: () => void;
   onAddAttribute: () => void;
   onToggleRelationshipMode: () => void;
+  onAddSpecialization: () => void;
   onDeleteSelection: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -74,6 +75,11 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers): void {
         case 'R':
           event.preventDefault();
           handlers.onToggleRelationshipMode();
+          break;
+        case 'i':
+        case 'I':
+          event.preventDefault();
+          handlers.onAddSpecialization();
           break;
         case 'Delete':
         case 'Backspace':

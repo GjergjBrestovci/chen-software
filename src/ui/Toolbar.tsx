@@ -18,6 +18,7 @@ export interface ToolbarProps {
   onNewEntity: () => void;
   onAddAttribute: () => void;
   onToggleRelationshipMode: () => void;
+  onAddSpecialization: () => void;
   onDeleteSelection: () => void;
   onToggleSnap: () => void;
   onToggleMinMax: () => void;
@@ -29,6 +30,7 @@ export interface ToolbarProps {
   snapToGrid: boolean;
   minMaxNotation: boolean;
   canAddAttribute: boolean;
+  canAddSpecialization: boolean;
   canDelete: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -130,6 +132,17 @@ export function Toolbar(props: ToolbarProps): ReactElement {
       >
         <span aria-hidden="true" className="chen-icon chen-icon--relationship" />
         {toolbar.relationshipMode}
+      </button>
+
+      <button
+        type="button"
+        onClick={props.onAddSpecialization}
+        disabled={!props.canAddSpecialization}
+        title={withShortcut(toolbar.addSpecialization, toolbar.addSpecializationShortcut)}
+        aria-label={withShortcut(toolbar.addSpecialization, toolbar.addSpecializationShortcut)}
+      >
+        <span aria-hidden="true" className="chen-icon chen-icon--specialization" />
+        {toolbar.addSpecialization}
       </button>
 
       <button
