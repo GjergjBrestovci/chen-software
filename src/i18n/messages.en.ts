@@ -96,7 +96,6 @@ export const messages = {
   pdf: {
     export: 'Export PDF',
     exporting: 'Exporting…',
-    dialogTitle: 'Export PDF',
     pageSize: 'Page size',
     a4: 'A4',
     letter: 'Letter',
@@ -111,6 +110,16 @@ export const messages = {
     standardNotationHint:
       'Leaves out the crown and plug markers, which some graders do not accept.',
     failed: 'The PDF could not be created. Please try again.',
+    /** The toolbar button and dialog cover PDF and image export alike. */
+    exportAny: 'Export',
+    format: 'Format',
+    formatPdf: 'PDF document',
+    formatPng: 'PNG image',
+    formatSvg: 'SVG image',
+    exportPng: 'Export PNG',
+    exportSvg: 'Export SVG',
+    imageEmpty: 'Add something to the diagram first. An empty diagram has no image.',
+    imageFailed: 'The image could not be created. Please try again.',
   },
 
   /** The MySQL export: identifiers it has to invent, and the notes it writes. */

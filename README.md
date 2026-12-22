@@ -23,7 +23,7 @@ diagram is autosaved locally.
 - Drag, pan, zoom, snap to grid, multi-select, undo and redo
 - Light and dark theme, with a colour per component
 - Save and open diagrams as `.erd.json` files
-- Export as a vector PDF, or as MySQL `CREATE TABLE` statements
+- Export as a vector PDF, a PNG or SVG image, or MySQL `CREATE TABLE` statements
 
 ## Keyboard shortcuts
 
