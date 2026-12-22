@@ -49,6 +49,8 @@ export interface DocumentStore {
   setCardinality: (relationshipId: Id, endIndex: number, value: Cardinality | null) => void;
   cycleCardinality: (relationshipId: Id, endIndex: number) => void;
   setMinMax: (relationshipId: Id, endIndex: number, value: MinMax | null) => void;
+  /** Trims the name; an empty one removes the role. */
+  setEndRole: (relationshipId: Id, endIndex: number, role: string | null) => void;
   setNotation: (notation: Notation) => void;
   // These take one id or several. Several is still one undo entry, and it is
   // all or nothing: one id the model refuses leaves every one unchanged.
@@ -209,6 +211,20 @@ export const useDocumentStore = create<DocumentStore>()(
         }
         set({
           document: operations.setMinMax(document, { relationshipId, endIndex, minMax: value }),
+        });
+      },
+
+      setEndRole: (relationshipId, endIndex, role) => {
+        const document = get().document;
+        const current = findRelationship(document.model, relationshipId)?.ends[endIndex]?.role;
+        const trimmed = role?.trim() ?? '';
+        const next = trimmed.length > 0 ? trimmed : null;
+        // Confirming the name already there must not fill the undo history.
+        if (current === undefined || current === next) {
+          return;
+        }
+        set({
+          document: operations.setEndRole(document, { relationshipId, endIndex, role: next }),
         });
       },
 

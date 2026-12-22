@@ -16,7 +16,7 @@ export function ChenEdge({ data }: ChenEdgeProps): ReactElement | null {
     return null;
   }
 
-  const { segment, label, arrow } = data;
+  const { segment, label, role, arrow } = data;
 
   return (
     <>
@@ -32,6 +32,17 @@ export function ChenEdge({ data }: ChenEdgeProps): ReactElement | null {
           className="chen-arrow"
           points={`${arrow.tip.x},${arrow.tip.y} ${arrow.left.x},${arrow.left.y} ${arrow.right.x},${arrow.right.y}`}
         />
+      )}
+      {role && (
+        <text
+          className="chen-role"
+          x={role.position.x}
+          y={role.position.y}
+          textAnchor="middle"
+          dominantBaseline="central"
+        >
+          {role.text}
+        </text>
       )}
       {label && (
         <EdgeLabelRenderer>

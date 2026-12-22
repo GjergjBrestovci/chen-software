@@ -32,7 +32,7 @@ import { ChenEdge } from './edges/ChenEdge';
 import { decideConnect, decideConnectEnd } from './connections';
 import type { ConnectionDecision } from './connections';
 import { readNodeChanges, toMoves } from './nodeChanges';
-import { buildScene, midpointBetween } from './scene';
+import { besideEntity, buildScene, midpointBetween } from './scene';
 import type { AppNode } from './scene';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 import { useUiReconciler } from './useUiReconciler';
@@ -186,10 +186,17 @@ export function Canvas(): ReactElement {
 
   const createRelationship = useCallback(
     (firstId: Id, secondId: Id) => {
-      const position = midpointBetween(scene.boxes, firstId, secondId, NEW_NAME);
+      const position =
+        firstId === secondId
+          ? freeSpotFor(
+              document,
+              besideEntity(scene.boxes, firstId, NEW_NAME),
+              shapeSizeFor('diamond', NEW_NAME),
+            )
+          : midpointBetween(scene.boxes, firstId, secondId, NEW_NAME);
       startRenaming(addRelationshipBetween([firstId, secondId], position));
     },
-    [addRelationshipBetween, scene.boxes, startRenaming],
+    [addRelationshipBetween, document, scene.boxes, startRenaming],
   );
 
   const onNodesChange = useCallback(
@@ -225,12 +232,7 @@ export function Canvas(): ReactElement {
         notify(messages.canvas.pickSecondEntity);
         return;
       }
-      if (relationshipMode.firstEntityId === node.id) {
-        // Self-relationships are phase 2. Stay armed and keep the first pick,
-        // so the student can simply click a different second entity.
-        notify(messages.canvas.selfRelationshipRejected);
-        return;
-      }
+      // Picking the first entity again makes a self-relationship.
       createRelationship(relationshipMode.firstEntityId, node.id);
       cancelRelationshipMode();
     },
@@ -269,7 +271,7 @@ export function Canvas(): ReactElement {
         case 'reject':
           notify(
             decision.reason === 'self'
-              ? messages.canvas.selfRelationshipRejected
+              ? messages.canvas.selfRelationshipByDrag
               : messages.canvas.relationshipNeedsEntities,
           );
           break;
