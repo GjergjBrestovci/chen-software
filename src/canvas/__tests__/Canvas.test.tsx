@@ -313,6 +313,64 @@ describe('Canvas interactions', () => {
     expect(screen.getByRole('button', { name: /new entity \(E\)/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /add attribute \(A\)/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /relationship \(R\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /isa \(I\)/i })).toBeInTheDocument();
+  });
+
+  describe('ISA from the selection', () => {
+    /** Three entities, PERSON drawn above the other two. */
+    function threeEntities(): [string, string, string] {
+      const store = useDocumentStore.getState();
+      let ids: [string, string, string] = ['', '', ''];
+      act(() => {
+        const student = store.addEntityAt({ x: 0, y: 200 });
+        const person = store.addEntityAt({ x: 100, y: 0 });
+        const teacher = store.addEntityAt({ x: 200, y: 200 });
+        ids = [student, person, teacher];
+      });
+      return ids;
+    }
+
+    it('splits the topmost selected entity into the others with I', async () => {
+      const user = userEvent.setup();
+      renderCanvas();
+      const [student, person, teacher] = threeEntities();
+      select([student, person, teacher]);
+
+      await user.keyboard('i');
+
+      const [spec] = model().specializations;
+      expect(spec?.superId).toBe(person);
+      expect(spec?.subIds).toEqual([student, teacher]);
+      expect(useUiStore.getState().selectedIds).toEqual([spec?.id]);
+    });
+
+    it('enables the ISA button only for two or more entities', async () => {
+      const user = userEvent.setup();
+      renderCanvas();
+      const button = screen.getByRole('button', { name: /isa \(I\)/i });
+      const [student, person, teacher] = threeEntities();
+
+      expect(button).toBeDisabled();
+      select([person]);
+      expect(button).toBeDisabled();
+      select([student, person]);
+      expect(button).toBeEnabled();
+      select([student, person, teacher]);
+      expect(button).toBeEnabled();
+
+      await user.click(button);
+      expect(model().specializations).toHaveLength(1);
+    });
+
+    it('explains why I did nothing when too little is selected', async () => {
+      const user = userEvent.setup();
+      renderCanvas();
+
+      await user.keyboard('i');
+
+      expect(model().specializations).toHaveLength(0);
+      expect(await screen.findByText(/select the superclass/i)).toBeInTheDocument();
+    });
   });
 
   it('undoes one action at a time with Ctrl+Z', async () => {

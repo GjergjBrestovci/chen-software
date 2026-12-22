@@ -16,7 +16,8 @@ import { containsPoint, shapeSizeFor } from '../geometry';
 import { messages } from '../i18n/messages.en';
 import { freeSpotFor } from '../layout/placement';
 import { GRID_SIZE } from '../layout/types';
-import { canAttachSub } from '../model/queries';
+import { MIN_SPECIALIZATION_SUBS } from '../model/operations';
+import { canAttachSub, canSpecialize } from '../model/queries';
 import type { Id, Position } from '../model/types';
 import { useDocumentStore } from '../store/documentStore';
 import { useUiStore } from '../store/uiStore';
@@ -93,6 +94,7 @@ export function Canvas(): ReactElement {
   const addEntityAt = useDocumentStore((state) => state.addEntityAt);
   const addAttributeTo = useDocumentStore((state) => state.addAttributeTo);
   const addRelationshipBetween = useDocumentStore((state) => state.addRelationshipBetween);
+  const addSpecializationFrom = useDocumentStore((state) => state.addSpecializationFrom);
   const attachSpecializationSub = useDocumentStore((state) => state.attachSpecializationSub);
   const moveMany = useDocumentStore((state) => state.moveMany);
   const remove = useDocumentStore((state) => state.remove);
@@ -379,6 +381,38 @@ export function Canvas(): ReactElement {
     startRenaming(addAttributeTo(owner.id));
   }, [addAttributeTo, nodeById, notify, selectedIds, startRenaming]);
 
+  /**
+   * The selected entities when they are enough for an ISA and nothing else is
+   * selected: one superclass plus the minimum of subclasses.
+   */
+  const isaCandidates = useMemo((): Id[] | undefined => {
+    const enough = selectedIds.length >= MIN_SPECIALIZATION_SUBS + 1;
+    return enough && selectedIds.every((id) => nodeById(id)?.type === 'entity')
+      ? selectedIds
+      : undefined;
+  }, [nodeById, selectedIds]);
+
+  /**
+   * Splits the topmost selected entity into the rest. A triangle hangs below
+   * its superclass, so the one drawn highest is the one the student means; the
+   * selection menu still offers every other choice.
+   */
+  const addSpecializationToSelection = useCallback(() => {
+    if (!isaCandidates) {
+      notify(messages.canvas.isaNeedsEntities);
+      return;
+    }
+    const top = (id: Id): number => scene.boxes.get(id)?.center.y ?? 0;
+    const superId = isaCandidates.reduce((best, id) => (top(id) < top(best) ? id : best));
+    const subIds = isaCandidates.filter((id) => id !== superId);
+    if (!canSpecialize(document.model, superId, subIds)) {
+      notify(messages.menu.specializationNotPossible);
+      return;
+    }
+    // The new triangle takes the selection, so its own menu opens.
+    setSelectedIds([addSpecializationFrom(superId, subIds)]);
+  }, [addSpecializationFrom, document.model, isaCandidates, notify, scene.boxes, setSelectedIds]);
+
   const deleteSelection = useCallback(() => {
     if (selectedIds.length === 0) {
       return;
@@ -405,6 +439,7 @@ export function Canvas(): ReactElement {
         },
         onAddAttribute: addAttributeToSelection,
         onToggleRelationshipMode: toggleRelationshipMode,
+        onAddSpecialization: addSpecializationToSelection,
         onDeleteSelection: deleteSelection,
         onUndo: undo,
         onRedo: redo,
@@ -413,6 +448,7 @@ export function Canvas(): ReactElement {
       }),
       [
         addAttributeToSelection,
+        addSpecializationToSelection,
         createEntityAt,
         deleteSelection,
         file.saveDiagram,
@@ -488,6 +524,7 @@ export function Canvas(): ReactElement {
             }}
             onAddAttribute={addAttributeToSelection}
             onToggleRelationshipMode={toggleRelationshipMode}
+            onAddSpecialization={addSpecializationToSelection}
             onDeleteSelection={deleteSelection}
             onToggleSnap={toggleSnapToGrid}
             onToggleMinMax={() => {
@@ -501,6 +538,7 @@ export function Canvas(): ReactElement {
             relationshipModeActive={relationshipMode.active}
             snapToGrid={snapToGrid}
             canAddAttribute={selectedOwner !== undefined && canOwnAttribute(selectedOwner)}
+            canAddSpecialization={isaCandidates !== undefined}
             canDelete={selectedIds.length > 0}
             canUndo={canUndo}
             canRedo={canRedo}
